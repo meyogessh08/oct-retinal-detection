@@ -2,6 +2,7 @@
 
 Everything you might want to tweak lives here, so the other modules stay clean.
 """
+
 from pathlib import Path
 
 # ---------------------------------------------------------------- paths
@@ -22,14 +23,14 @@ CLASS_NAMES = ["CNV", "DME", "DRUSEN", "NORMAL"]
 NUM_CLASSES = len(CLASS_NAMES)
 
 # ---------------------------------------------------------------- subset sizes
-TRAIN_PER_CLASS = 4000   # balanced training subset
-VAL_PER_CLASS = 500      # carved from the remaining train images
+TRAIN_PER_CLASS = 4000  # balanced training subset
+VAL_PER_CLASS = 500  # carved from the remaining train images
 SEED = 42
 
 # ---------------------------------------------------------------- image / training
 IMAGE_SIZE = 224
 BATCH_SIZE = 64
-NUM_WORKERS = 2          # set to 0 on Windows if DataLoader hangs
+NUM_WORKERS = 2  # set to 0 on Windows if DataLoader hangs
 IMAGENET_MEAN = [0.485, 0.456, 0.406]
 IMAGENET_STD = [0.229, 0.224, 0.225]
 

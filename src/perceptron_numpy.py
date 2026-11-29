@@ -5,6 +5,7 @@ to show: activation functions, forward propagation, loss, backpropagation, gradi
 
 Run:  python -m src.perceptron_numpy
 """
+
 import matplotlib.pyplot as plt
 import numpy as np
 
@@ -16,7 +17,7 @@ def sigmoid(z):
     return 1 / (1 + np.exp(-z))
 
 
-def d_sigmoid(a):          # derivative expressed via the activation output a = sigmoid(z)
+def d_sigmoid(a):  # derivative expressed via the activation output a = sigmoid(z)
     return a * (1 - a)
 
 
@@ -25,7 +26,7 @@ def tanh(z):
 
 
 def d_tanh(a):
-    return 1 - a ** 2
+    return 1 - a**2
 
 
 def relu(z):
@@ -36,7 +37,11 @@ def d_relu(a):
     return (a > 0).astype(float)
 
 
-ACTIVATIONS = {"sigmoid": (sigmoid, d_sigmoid), "tanh": (tanh, d_tanh), "relu": (relu, d_relu)}
+ACTIVATIONS = {
+    "sigmoid": (sigmoid, d_sigmoid),
+    "tanh": (tanh, d_tanh),
+    "relu": (relu, d_relu),
+}
 
 
 # ------------------------------------------------------------ toy data
@@ -66,7 +71,7 @@ class TwoLayerNet:
         self.z1 = X @ self.W1 + self.b1
         self.a1 = self.act(self.z1)
         self.z2 = self.a1 @ self.W2 + self.b2
-        self.a2 = sigmoid(self.z2)           # output probability
+        self.a2 = sigmoid(self.z2)  # output probability
         return self.a2
 
     @staticmethod
@@ -77,10 +82,12 @@ class TwoLayerNet:
 
     def backward(self, X, y):
         m = X.shape[0]
-        dz2 = (self.a2 - y) / m                       # d(loss)/d(z2) for sigmoid + BCE
+        dz2 = (self.a2 - y) / m  # d(loss)/d(z2) for sigmoid + BCE
         dW2 = self.a1.T @ dz2
         db2 = dz2.sum(axis=0, keepdims=True)
-        dz1 = (dz2 @ self.W2.T) * self.d_act(self.a1)  # chain rule through the hidden layer
+        dz1 = (dz2 @ self.W2.T) * self.d_act(
+            self.a1
+        )  # chain rule through the hidden layer
         dW1 = X.T @ dz1
         db1 = dz1.sum(axis=0, keepdims=True)
         # gradient descent step

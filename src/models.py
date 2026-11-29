@@ -5,6 +5,7 @@ Transfer-learning modes
 * "feature_extraction": freeze the backbone, train only the new final layer.
 * "fine_tune": unfreeze the last part of the backbone and train it with a low LR.
 """
+
 import torch
 import torch.nn as nn
 from torchvision import models
@@ -16,8 +17,12 @@ from src import config
 class CustomCNN(nn.Module):
     """Small CNN built from scratch: 4 x (Conv -> BN -> ReLU -> MaxPool) + classifier."""
 
-    def __init__(self, num_classes: int = config.NUM_CLASSES, dropout: float = 0.5,
-                 use_batchnorm: bool = True):
+    def __init__(
+        self,
+        num_classes: int = config.NUM_CLASSES,
+        dropout: float = 0.5,
+        use_batchnorm: bool = True,
+    ):
         super().__init__()
 
         def block(c_in, c_out):
@@ -28,9 +33,9 @@ class CustomCNN(nn.Module):
             return nn.Sequential(*layers)
 
         self.features = nn.Sequential(
-            block(3, 32),     # 224 -> 112
-            block(32, 64),    # 112 -> 56
-            block(64, 128),   # 56  -> 28
+            block(3, 32),  # 224 -> 112
+            block(32, 64),  # 112 -> 56
+            block(64, 128),  # 56  -> 28
             block(128, 256),  # 28  -> 14
         )
         self.pool = nn.AdaptiveAvgPool2d(1)  # makes the head independent of input size
@@ -58,9 +63,14 @@ def _unfreeze(module: nn.Module) -> None:
 
 
 # ------------------------------------------------------------------ factory
-def build_model(name: str, num_classes: int = config.NUM_CLASSES,
-                mode: str = "fine_tune", pretrained: bool = True,
-                dropout: float = 0.5, use_batchnorm: bool = True) -> nn.Module:
+def build_model(
+    name: str,
+    num_classes: int = config.NUM_CLASSES,
+    mode: str = "fine_tune",
+    pretrained: bool = True,
+    dropout: float = 0.5,
+    use_batchnorm: bool = True,
+) -> nn.Module:
     """Create a model by name.
 
     name : one of config.MODEL_NAMES
@@ -73,7 +83,9 @@ def build_model(name: str, num_classes: int = config.NUM_CLASSES,
 
     if name == "resnet18":
         model = models.resnet18(weights=weights)
-        model.fc = nn.Sequential(nn.Dropout(dropout), nn.Linear(model.fc.in_features, num_classes))
+        model.fc = nn.Sequential(
+            nn.Dropout(dropout), nn.Linear(model.fc.in_features, num_classes)
+        )
         head, last_block = model.fc, model.layer4
 
     elif name == "vgg16":
@@ -85,7 +97,9 @@ def build_model(name: str, num_classes: int = config.NUM_CLASSES,
     elif name == "mobilenet_v2":
         model = models.mobilenet_v2(weights=weights)
         in_f = model.classifier[1].in_features
-        model.classifier = nn.Sequential(nn.Dropout(dropout), nn.Linear(in_f, num_classes))
+        model.classifier = nn.Sequential(
+            nn.Dropout(dropout), nn.Linear(in_f, num_classes)
+        )
         head, last_block = model.classifier, model.features[14:]
 
     elif name == "densenet121":
@@ -125,14 +139,19 @@ def get_gradcam_target_layer(model: nn.Module, name: str):
     raise ValueError(name)
 
 
-def save_checkpoint(model: nn.Module, name: str, path, class_names=None, extra=None) -> None:
+def save_checkpoint(
+    model: nn.Module, name: str, path, class_names=None, extra=None
+) -> None:
     """Save weights + the info the app needs to rebuild the model."""
-    torch.save({
-        "model_name": name,
-        "state_dict": model.state_dict(),
-        "class_names": class_names or config.CLASS_NAMES,
-        "extra": extra or {},
-    }, path)
+    torch.save(
+        {
+            "model_name": name,
+            "state_dict": model.state_dict(),
+            "class_names": class_names or config.CLASS_NAMES,
+            "extra": extra or {},
+        },
+        path,
+    )
 
 
 def load_checkpoint(path, device="cpu"):
@@ -140,8 +159,13 @@ def load_checkpoint(path, device="cpu"):
     ckpt = torch.load(path, map_location=device)
     extra = ckpt.get("extra") or {}
     use_batchnorm = extra.get("use_batchnorm", True)
-    model = build_model(ckpt["model_name"], num_classes=len(ckpt["class_names"]),
-                        pretrained=False, mode="full", use_batchnorm=use_batchnorm)
+    model = build_model(
+        ckpt["model_name"],
+        num_classes=len(ckpt["class_names"]),
+        pretrained=False,
+        mode="full",
+        use_batchnorm=use_batchnorm,
+    )
     model.load_state_dict(ckpt["state_dict"])
     model.to(device).eval()
     return model, ckpt["model_name"], ckpt["class_names"]

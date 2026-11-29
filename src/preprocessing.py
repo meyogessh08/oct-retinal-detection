@@ -7,6 +7,7 @@ Key ideas
   with the training subset.
 * The official test split is touched ONLY for final evaluation.
 """
+
 from collections import Counter
 
 import numpy as np
@@ -39,7 +40,9 @@ def class_counts(split) -> dict:
 
 
 # ------------------------------------------------------------------ splitting
-def make_balanced_indices(labels, per_class: int, exclude=None, seed: int = config.SEED):
+def make_balanced_indices(
+    labels, per_class: int, exclude=None, seed: int = config.SEED
+):
     """Pick `per_class` random indices for every class.
 
     Parameters
@@ -63,8 +66,12 @@ def make_balanced_indices(labels, per_class: int, exclude=None, seed: int = conf
     return chosen
 
 
-def make_splits(dataset, train_per_class=config.TRAIN_PER_CLASS,
-                val_per_class=config.VAL_PER_CLASS, seed=config.SEED):
+def make_splits(
+    dataset,
+    train_per_class=config.TRAIN_PER_CLASS,
+    val_per_class=config.VAL_PER_CLASS,
+    seed=config.SEED,
+):
     """Return (train_idx, val_idx) as disjoint lists of indices into dataset['train']."""
     labels = dataset["train"]["label"]
     train_idx = make_balanced_indices(labels, train_per_class, seed=seed)
@@ -89,19 +96,25 @@ def get_transforms(train: bool, pretrained: bool = True):
     )
     size = config.IMAGE_SIZE
     if train:
-        return transforms.Compose([
+        return transforms.Compose(
+            [
+                transforms.Resize((size, size)),
+                transforms.RandomHorizontalFlip(p=0.5),
+                transforms.RandomAffine(
+                    degrees=5, translate=(0.05, 0.05), scale=(0.95, 1.05)
+                ),
+                transforms.ColorJitter(brightness=0.2, contrast=0.2),
+                transforms.ToTensor(),
+                transforms.Normalize(mean, std),
+            ]
+        )
+    return transforms.Compose(
+        [
             transforms.Resize((size, size)),
-            transforms.RandomHorizontalFlip(p=0.5),
-            transforms.RandomAffine(degrees=5, translate=(0.05, 0.05), scale=(0.95, 1.05)),
-            transforms.ColorJitter(brightness=0.2, contrast=0.2),
             transforms.ToTensor(),
             transforms.Normalize(mean, std),
-        ])
-    return transforms.Compose([
-        transforms.Resize((size, size)),
-        transforms.ToTensor(),
-        transforms.Normalize(mean, std),
-    ])
+        ]
+    )
 
 
 # ------------------------------------------------------------------ dataset wrapper
@@ -131,10 +144,13 @@ class OCTDataset(Dataset):
         return image, int(row["label"])
 
 
-def get_dataloaders(dataset, pretrained: bool = True,
-                    batch_size: int = config.BATCH_SIZE,
-                    train_per_class=config.TRAIN_PER_CLASS,
-                    val_per_class=config.VAL_PER_CLASS):
+def get_dataloaders(
+    dataset,
+    pretrained: bool = True,
+    batch_size: int = config.BATCH_SIZE,
+    train_per_class=config.TRAIN_PER_CLASS,
+    val_per_class=config.VAL_PER_CLASS,
+):
     """Build train / val / test DataLoaders."""
     train_idx, val_idx = make_splits(dataset, train_per_class, val_per_class)
 
@@ -142,8 +158,11 @@ def get_dataloaders(dataset, pretrained: bool = True,
     val_ds = OCTDataset(dataset["train"], val_idx, get_transforms(False, pretrained))
     test_ds = OCTDataset(dataset["test"], None, get_transforms(False, pretrained))
 
-    kw = dict(batch_size=batch_size, num_workers=config.NUM_WORKERS,
-              pin_memory=torch.cuda.is_available())
+    kw = dict(
+        batch_size=batch_size,
+        num_workers=config.NUM_WORKERS,
+        pin_memory=torch.cuda.is_available(),
+    )
     return (
         DataLoader(train_ds, shuffle=True, **kw),
         DataLoader(val_ds, shuffle=False, **kw),
@@ -153,4 +172,6 @@ def get_dataloaders(dataset, pretrained: bool = True,
 
 def preprocess_pil_image(image: Image.Image, pretrained: bool = True) -> torch.Tensor:
     """Turn one PIL image into a (1, 3, H, W) tensor for inference (used by the app)."""
-    return get_transforms(train=False, pretrained=pretrained)(image.convert("RGB")).unsqueeze(0)
+    return get_transforms(train=False, pretrained=pretrained)(
+        image.convert("RGB")
+    ).unsqueeze(0)

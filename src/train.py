@@ -3,6 +3,7 @@
 Run from the project root, e.g. on Kaggle:
     python -m src.train --model resnet18 --mode fine_tune --epochs 8 --lr 1e-4
 """
+
 import argparse
 import copy
 import time
@@ -37,8 +38,16 @@ def run_epoch(model, loader, criterion, device, optimizer=None):
     return total_loss / seen, correct / seen
 
 
-def train_model(model, train_loader, val_loader, device, epochs=10, lr=1e-3,
-                weight_decay=1e-4, patience=4):
+def train_model(
+    model,
+    train_loader,
+    val_loader,
+    device,
+    epochs=10,
+    lr=1e-3,
+    weight_decay=1e-4,
+    patience=4,
+):
     """Train with Adam (+ L2 via weight_decay), ReduceLROnPlateau and early stopping.
 
     Returns (best_model, history). 'Best' = lowest validation loss.
@@ -47,7 +56,9 @@ def train_model(model, train_loader, val_loader, device, epochs=10, lr=1e-3,
     criterion = nn.CrossEntropyLoss()
     params = [p for p in model.parameters() if p.requires_grad]
     optimizer = torch.optim.Adam(params, lr=lr, weight_decay=weight_decay)
-    scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(optimizer, factor=0.5, patience=2)
+    scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(
+        optimizer, factor=0.5, patience=2
+    )
 
     history = {"train_loss": [], "train_acc": [], "val_loss": [], "val_acc": []}
     best_loss, best_state, wait = float("inf"), None, 0
@@ -60,8 +71,10 @@ def train_model(model, train_loader, val_loader, device, epochs=10, lr=1e-3,
 
         for k, v in zip(history, (tr_loss, tr_acc, va_loss, va_acc)):
             history[k].append(v)
-        print(f"Epoch {epoch:02d}/{epochs} | train loss {tr_loss:.4f} acc {tr_acc:.4f} "
-              f"| val loss {va_loss:.4f} acc {va_acc:.4f}")
+        print(
+            f"Epoch {epoch:02d}/{epochs} | train loss {tr_loss:.4f} acc {tr_acc:.4f} "
+            f"| val loss {va_loss:.4f} acc {va_acc:.4f}"
+        )
 
         if va_loss < best_loss:
             best_loss, best_state, wait = va_loss, copy.deepcopy(model.state_dict()), 0
@@ -79,8 +92,11 @@ def train_model(model, train_loader, val_loader, device, epochs=10, lr=1e-3,
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--model", default="resnet18", choices=config.MODEL_NAMES)
-    parser.add_argument("--mode", default="fine_tune",
-                        choices=["feature_extraction", "fine_tune", "full"])
+    parser.add_argument(
+        "--mode",
+        default="fine_tune",
+        choices=["feature_extraction", "fine_tune", "full"],
+    )
     parser.add_argument("--epochs", type=int, default=8)
     parser.add_argument("--lr", type=float, default=1e-4)
     parser.add_argument("--batch_size", type=int, default=config.BATCH_SIZE)
@@ -88,8 +104,12 @@ def main():
     parser.add_argument("--dropout", type=float, default=0.5)
     parser.add_argument("--train_per_class", type=int, default=config.TRAIN_PER_CLASS)
     parser.add_argument("--tag", default="", help="suffix for output file names")
-    parser.add_argument("--no_batchnorm", action="store_true", help="Disable BatchNorm in CustomCNN")
-    parser.add_argument("--patience", type=int, default=4, help="early stopping patience")
+    parser.add_argument(
+        "--no_batchnorm", action="store_true", help="Disable BatchNorm in CustomCNN"
+    )
+    parser.add_argument(
+        "--patience", type=int, default=4, help="early stopping patience"
+    )
     args = parser.parse_args()
 
     set_seed()
@@ -100,20 +120,44 @@ def main():
     class_names = get_class_names(dataset)
     pretrained = args.model != "custom_cnn"
     train_loader, val_loader, _ = get_dataloaders(
-        dataset, pretrained=pretrained, batch_size=args.batch_size,
-        train_per_class=args.train_per_class)
+        dataset,
+        pretrained=pretrained,
+        batch_size=args.batch_size,
+        train_per_class=args.train_per_class,
+    )
 
-    model = build_model(args.model, len(class_names), mode=args.mode, dropout=args.dropout, use_batchnorm=not args.no_batchnorm)
+    model = build_model(
+        args.model,
+        len(class_names),
+        mode=args.mode,
+        dropout=args.dropout,
+        use_batchnorm=not args.no_batchnorm,
+    )
     print(f"Trainable parameters: {count_parameters(model):,}")
 
-    model, history = train_model(model, train_loader, val_loader, device,
-                                 epochs=args.epochs, lr=args.lr,
-                                 weight_decay=args.weight_decay,
-                                 patience=args.patience)
+    model, history = train_model(
+        model,
+        train_loader,
+        val_loader,
+        device,
+        epochs=args.epochs,
+        lr=args.lr,
+        weight_decay=args.weight_decay,
+        patience=args.patience,
+    )
 
     run_name = f"{args.model}_{args.mode if pretrained else 'scratch'}{args.tag}"
-    save_checkpoint(model, args.model, config.MODEL_DIR / f"{run_name}.pt", class_names,
-                    extra={"mode": args.mode, "lr": args.lr, "use_batchnorm": not args.no_batchnorm})
+    save_checkpoint(
+        model,
+        args.model,
+        config.MODEL_DIR / f"{run_name}.pt",
+        class_names,
+        extra={
+            "mode": args.mode,
+            "lr": args.lr,
+            "use_batchnorm": not args.no_batchnorm,
+        },
+    )
     history["trainable_params"] = count_parameters(model)
     save_json(history, config.RESULT_DIR / f"{run_name}_history.json")
     plot_history(history, run_name, config.FIGURE_DIR / f"{run_name}_curves.png")

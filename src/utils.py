@@ -1,4 +1,5 @@
 """Small helpers: seeding, device selection, plotting, saving."""
+
 import json
 import random
 

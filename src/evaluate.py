@@ -4,6 +4,7 @@ inference time, and a comparison table across models.
 Usage:
     python -m src.evaluate --checkpoints outputs/models/*.pt
 """
+
 import argparse
 import glob
 import time
@@ -12,8 +13,13 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import torch
-from sklearn.metrics import (ConfusionMatrixDisplay, accuracy_score, classification_report,
-                             confusion_matrix, precision_recall_fscore_support)
+from sklearn.metrics import (
+    ConfusionMatrixDisplay,
+    accuracy_score,
+    classification_report,
+    confusion_matrix,
+    precision_recall_fscore_support,
+)
 
 from src import config
 from src.models import load_checkpoint
@@ -42,44 +48,62 @@ def evaluate_checkpoint(ckpt_path, dataset, device):
     y_true, y_pred, sec_per_img = predict(model, test_loader, device)
 
     acc = accuracy_score(y_true, y_pred)
-    prec, rec, f1, _ = precision_recall_fscore_support(y_true, y_pred, average="macro",
-                                                       zero_division=0)
+    prec, rec, f1, _ = precision_recall_fscore_support(
+        y_true, y_pred, average="macro", zero_division=0
+    )
     run_name = str(ckpt_path).split("/")[-1].replace(".pt", "")
 
     # confusion matrix figure
     cm = confusion_matrix(y_true, y_pred)
     fig, ax = plt.subplots(figsize=(5.5, 5))
-    ConfusionMatrixDisplay(cm, display_labels=class_names).plot(ax=ax, cmap="Blues",
-                                                                colorbar=False)
+    ConfusionMatrixDisplay(cm, display_labels=class_names).plot(
+        ax=ax, cmap="Blues", colorbar=False
+    )
     ax.set_title(f"{run_name}\nacc={acc:.3f}")
     fig.tight_layout()
     fig.savefig(config.FIGURE_DIR / f"{run_name}_confusion.png", dpi=150)
     plt.close(fig)
 
-    report = classification_report(y_true, y_pred, target_names=class_names,
-                                   output_dict=True, zero_division=0)
+    report = classification_report(
+        y_true, y_pred, target_names=class_names, output_dict=True, zero_division=0
+    )
     save_json(report, config.RESULT_DIR / f"{run_name}_report.json")
     print(f"\n=== {run_name} ===")
-    print(classification_report(y_true, y_pred, target_names=class_names, zero_division=0))
+    print(
+        classification_report(y_true, y_pred, target_names=class_names, zero_division=0)
+    )
 
-    wrong = np.where(y_true != y_pred)[0]  # indices into the test set, for error analysis
+    wrong = np.where(y_true != y_pred)[
+        0
+    ]  # indices into the test set, for error analysis
     np.save(config.RESULT_DIR / f"{run_name}_misclassified.npy", wrong)
 
     size_mb = ckpt_path_size_mb(ckpt_path)
-    return {"model": run_name, "accuracy": acc, "precision_macro": prec,
-            "recall_macro": rec, "f1_macro": f1,
-            "inference_ms_per_image": sec_per_img * 1000, "model_size_mb": size_mb}
+    return {
+        "model": run_name,
+        "accuracy": acc,
+        "precision_macro": prec,
+        "recall_macro": rec,
+        "f1_macro": f1,
+        "inference_ms_per_image": sec_per_img * 1000,
+        "model_size_mb": size_mb,
+    }
 
 
 def ckpt_path_size_mb(path) -> float:
     import os
+
     return os.path.getsize(path) / 1e6
 
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--checkpoints", nargs="+", default=None,
-                        help="paths to .pt files (default: all in outputs/models)")
+    parser.add_argument(
+        "--checkpoints",
+        nargs="+",
+        default=None,
+        help="paths to .pt files (default: all in outputs/models)",
+    )
     args = parser.parse_args()
     paths = args.checkpoints or sorted(glob.glob(str(config.MODEL_DIR / "*.pt")))
 

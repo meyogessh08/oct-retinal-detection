@@ -2,6 +2,7 @@
 
 Run:  python -m src.explore
 """
+
 import matplotlib.pyplot as plt
 import numpy as np
 
@@ -25,9 +26,13 @@ def plot_class_distribution(counts_train, counts_test, class_names):
 def plot_samples(split, class_names, per_class=4):
     labels = np.asarray(split["label"])
     rng = np.random.default_rng(config.SEED)
-    fig, axes = plt.subplots(len(class_names), per_class, figsize=(3 * per_class, 3 * len(class_names)))
+    fig, axes = plt.subplots(
+        len(class_names), per_class, figsize=(3 * per_class, 3 * len(class_names))
+    )
     for r, name in enumerate(class_names):
-        for c, idx in enumerate(rng.choice(np.where(labels == r)[0], per_class, replace=False)):
+        for c, idx in enumerate(
+            rng.choice(np.where(labels == r)[0], per_class, replace=False)
+        ):
             img = split[int(idx)]["image"]
             axes[r, c].imshow(img, cmap="gray")
             axes[r, c].axis("off")

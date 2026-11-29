@@ -11,7 +11,7 @@ data/
 huggingface/
 
 # Large trained models: commit ONLY the small best model (see README)
-outputs/models/*.pt
+outputs/models/**/*.pt
 !outputs/models/best_model.pt
 
 # Secrets

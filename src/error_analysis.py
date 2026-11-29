@@ -1,4 +1,5 @@
 """Error analysis on the test split for MobileNetV2."""
+
 import math
 from pathlib import Path
 
@@ -49,6 +50,9 @@ def main():
             tensor = transform(pil_img).unsqueeze(0).to(device)
             probs = torch.softmax(model(tensor), dim=1)[0]
             pred_id = int(probs.argmax().item())
+            assert (
+                pred_id != true_id
+            ), f"Index {idx} is not misclassified (true={true_id}, pred={pred_id})"
             conf = float(probs[pred_id].item())
 
             true_name = class_names[true_id]
