@@ -1,11 +1,5 @@
 # Retinal Disease Detection Using Deep Learning on OCT Images
 
-**Author:** Yogesh (`meyogessh08`)  
-**Repository:** `https://github.com/meyogessh08/oct-retinal-detection`  
-**Disclaimer:** *This project is an educational and research prototype only and is not a clinical diagnostic tool. Predictions and saliency visualizations must never be used for medical screening or clinical decision-making.*
-
----
-
 ## 1. Problem Statement
 
 Optical Coherence Tomography (OCT) is a non-invasive imaging modality widely used in ophthalmology to capture cross-sectional B-scans of retinal layers at micron-scale resolution. Manual interpretation of large OCT screening volumes is time-consuming and requires specialist expertise to distinguish subtle morphological changes across pathologies.
@@ -247,3 +241,10 @@ An interactive web prototype (`app.py`) was built with Streamlit and verified lo
 * **Patient-Grouped & Multi-Center Validation:** Evaluate on OCT datasets with patient identifiers and cross-device test cohorts to measure true clinical generalization.
 * **Probability Calibration & Uncertainty Estimation:** Apply post-hoc temperature scaling or Monte Carlo dropout / deep ensembles to align predicted confidence with empirical accuracy.
 * **Higher-Resolution Saliency & Multi-Label Support:** Incorporate higher-resolution attribution methods (e.g., Grad-CAM++ or LayerCAM) and extend the classifier to handle co-occurring retinal pathologies rather than mutually exclusive single-label predictions.
+
+---
+
+**Author:** Yogesh 
+**Disclaimer:** *This project is an educational and research prototype only and is not a clinical diagnostic tool. Predictions and saliency visualizations must never be used for medical screening or clinical decision-making.*
+
+
