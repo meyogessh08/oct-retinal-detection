@@ -3,6 +3,7 @@
 Run locally (CPU is fine for inference):
     streamlit run app.py
 """
+
 import glob
 import os
 
@@ -18,6 +19,7 @@ from src.preprocessing import preprocess_pil_image
 
 MAX_FILE_MB = 10
 MIN_SIDE_PX = 100
+LOW_CONF_THRESHOLD = 0.70
 ALLOWED_TYPES = ["jpg", "jpeg", "png"]
 
 st.set_page_config(page_title="Retinal OCT Classifier", page_icon="👁️", layout="wide")
@@ -42,10 +44,15 @@ def validate_image(uploaded) -> Image.Image:
     if min(w, h) < MIN_SIDE_PX:
         raise ValueError(f"Image is too small ({w}x{h}px).")
     if not 0.5 <= w / h <= 4:
-        raise ValueError("Unusual aspect ratio - OCT B-scans are roughly square or wide.")
+        raise ValueError(
+            "Unusual aspect ratio - OCT B-scans are roughly square or wide."
+        )
     # OCT B-scans are grayscale: colour photos are almost certainly not OCT scans.
     rgb = np.asarray(image.convert("RGB")).astype(int)
-    if np.abs(rgb[..., 0] - rgb[..., 1]).mean() > 12 or np.abs(rgb[..., 1] - rgb[..., 2]).mean() > 12:
+    if (
+        np.abs(rgb[..., 0] - rgb[..., 1]).mean() > 12
+        or np.abs(rgb[..., 1] - rgb[..., 2]).mean() > 12
+    ):
         raise ValueError("This looks like a colour image, not a grayscale OCT scan.")
     return image.convert("RGB")
 
@@ -56,17 +63,25 @@ checkpoints = sorted(glob.glob(str(config.MODEL_DIR / "*.pt")))
 if not checkpoints:
     st.error("No trained model found in outputs/models/. Train one first (see README).")
     st.stop()
-default_idx = next((i for i, p in enumerate(checkpoints) if "best" in os.path.basename(p)), 0)
-ckpt_path = st.sidebar.selectbox("Model checkpoint", checkpoints, index=default_idx,
-                                 format_func=os.path.basename)
+default_idx = next(
+    (i for i, p in enumerate(checkpoints) if "best" in os.path.basename(p)), 0
+)
+ckpt_path = st.sidebar.selectbox(
+    "Model checkpoint",
+    checkpoints,
+    index=default_idx,
+    format_func=os.path.basename,
+)
 show_cam = st.sidebar.checkbox("Show Grad-CAM heatmap", value=True)
 
 model, model_name, class_names = load_model(ckpt_path)
 
 # ---------------------------------------------------------------- main page
 st.title("Retinal Disease Detection from OCT Images")
-st.warning("**Educational prototype - not a clinical diagnostic tool.** "
-           "Never use these predictions for medical decisions.")
+st.warning(
+    "**Educational prototype - not a clinical diagnostic tool.** "
+    "Never use these predictions for medical decisions."
+)
 
 uploaded = st.file_uploader("Upload an OCT image", type=ALLOWED_TYPES)
 
@@ -81,6 +96,7 @@ if uploaded is not None:
     with torch.no_grad():
         probs = torch.softmax(model(tensor), dim=1)[0].numpy()
     pred = int(probs.argmax())
+    top_prob = float(probs[pred])
 
     col1, col2, col3 = st.columns(3)
     col1.subheader("Uploaded image")
@@ -88,13 +104,18 @@ if uploaded is not None:
 
     col2.subheader("Prediction")
     col2.metric("Predicted class", class_names[pred])
-    col2.metric("Confidence", f"{probs[pred] * 100:.1f}%")
+    col2.metric("Confidence", f"{top_prob * 100:.1f}%")
+    if top_prob < LOW_CONF_THRESHOLD:
+        col2.warning("Low confidence (< 70%) — interpret with caution.")
     col2.bar_chart({n: float(p) for n, p in zip(class_names, probs)})
     col2.caption("Confidence is a softmax score, not a guarantee of correctness.")
 
     if show_cam:
         cam_engine = GradCAM(model, get_gradcam_target_layer(model, model_name))
-        cam, _, _ = cam_engine(tensor, class_idx=pred)
+        try:
+            cam, _, _ = cam_engine(tensor, class_idx=pred)
+        finally:
+            cam_engine.remove()
         col3.subheader("Grad-CAM")
         col3.image(overlay_heatmap(image, cam), use_container_width=True)
         col3.caption("Red = regions that most influenced the prediction.")
