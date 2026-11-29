@@ -213,11 +213,11 @@ An interactive web prototype (`app.py`) was built with Streamlit and verified lo
 
 | Input Case | Expected Behavior | Actual Result |
 | :--- | :--- | :--- |
-| `cnv_correct_0.png` (Test `#0`) | Predict `CNV` + display Grad-CAM | Predicted `CNV` (**[XX.X%]** confidence) + Grad-CAM on subretinal lesion |
+| `cnv_correct_0.png` (Test `#0`) | Predict `CNV` + display Grad-CAM | Predicted `CNV` (**99.1%** confidence) + Grad-CAM on subretinal lesion |
 | `dme_correct_250.png` (Test `#250`) | Predict `DME` + display Grad-CAM | Predicted `DME` (**99.8%** confidence) + Grad-CAM on fluid cyst |
-| `drusen_correct_500.png` (Test `#500`) | Predict `DRUSEN` + display Grad-CAM | Predicted `DRUSEN` (**[XX.X%]** confidence) + Grad-CAM on RPE deposits |
-| `normal_correct_750.png` (Test `#750`) | Predict `NORMAL` + display Grad-CAM | Predicted `NORMAL` (**[XX.X%]** confidence) + Grad-CAM on foveal contour |
-| `drusen_to_cnv_error_694.png` (Test `#694`) | Trigger `< 70%` low-confidence warning | Predicted `CNV` (**[XX.X%]** confidence) + displayed *"Low confidence (< 70%) — interpret with caution."* |
+| `drusen_correct_500.png` (Test `#500`) | Predict `DRUSEN` + display Grad-CAM | Predicted `DRUSEN` (**99.6%** confidence) + Grad-CAM on RPE deposits |
+| `normal_correct_750.png` (Test `#750`) | Predict `NORMAL` + display Grad-CAM | Predicted `NORMAL` (**91.3%** confidence) + Grad-CAM on foveal contour |
+| `drusen_to_cnv_error_694.png` (Test `#694`) | Trigger `< 70%` low-confidence warning | Predicted `CNV` (**40.1%** confidence) + displayed *"Low confidence (< 70%) — interpret with caution."* |
 | `color_photo.png` (RGB image) | Reject non-grayscale input | Rejected: *"Invalid input: This looks like a colour image, not a grayscale OCT scan."* |
 | `tiny_16x16.png` (`16 × 16 px`) | Reject undersized image (`< 100 px`) | Rejected: *"Invalid input: Image is too small (16x16px)."* |
 | `corrupt_text.png` (`.txt` renamed `.png`) | Reject unreadable/corrupted file | Rejected: *"Invalid input: This file could not be read as an image."* |
