@@ -96,8 +96,8 @@ oct-retinal-detection/
     ├── models/             # Saved MobileNetV2 weights (.pt)
     └── sample_images/      # Bundled test scans for Streamlit demo
 
+```
 
----
 
 **Author:** Yogesh
 
