@@ -96,6 +96,9 @@ oct-retinal-detection/
     ├── models/             # Saved MobileNetV2 weights (.pt)
     └── sample_images/      # Bundled test scans for Streamlit demo
 
+
+---
+
 **Author:** Yogesh
 
 **Disclaimer:** *This project is an educational and research prototype only and is not a clinical diagnostic tool. Predictions and saliency visualizations must never be used for medical screening or clinical decision-making.*
