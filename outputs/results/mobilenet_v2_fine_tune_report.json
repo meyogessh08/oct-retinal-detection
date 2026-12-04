@@ -1,0 +1,39 @@
+{
+  "CNV": {
+    "precision": 0.9565217391304348,
+    "recall": 0.968,
+    "f1-score": 0.9622266401590457,
+    "support": 250.0
+  },
+  "DME": {
+    "precision": 0.9762845849802372,
+    "recall": 0.988,
+    "f1-score": 0.9821073558648111,
+    "support": 250.0
+  },
+  "DRUSEN": {
+    "precision": 0.9673469387755103,
+    "recall": 0.948,
+    "f1-score": 0.9575757575757575,
+    "support": 250.0
+  },
+  "NORMAL": {
+    "precision": 0.9839357429718876,
+    "recall": 0.98,
+    "f1-score": 0.9819639278557114,
+    "support": 250.0
+  },
+  "accuracy": 0.971,
+  "macro avg": {
+    "precision": 0.9710222514645175,
+    "recall": 0.971,
+    "f1-score": 0.9709684203638315,
+    "support": 1000.0
+  },
+  "weighted avg": {
+    "precision": 0.9710222514645175,
+    "recall": 0.971,
+    "f1-score": 0.9709684203638315,
+    "support": 1000.0
+  }
+}
