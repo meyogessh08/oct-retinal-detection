@@ -58,9 +58,7 @@ def validate_image(image: Image.Image, size_bytes: int) -> Image.Image:
     if min(w, h) < MIN_SIDE_PX:
         raise ValueError(f"Image is too small ({w}x{h}px).")
     if not 0.5 <= w / h <= 4:
-        raise ValueError(
-            "Unusual aspect ratio - OCT B-scans are roughly square or wide."
-        )
+        raise ValueError("Unusual aspect ratio - OCT B-scans are roughly square or wide.")
     # OCT B-scans are grayscale: colour photos are almost certainly not OCT scans.
     rgb = np.asarray(image.convert("RGB")).astype(int)
     if (
@@ -90,9 +88,7 @@ if not checkpoints:
     st.error("No trained model found in outputs/models/. Train one first (see README).")
     st.stop()
 
-default_idx = next(
-    (i for i, p in enumerate(checkpoints) if "mobilenet" in os.path.basename(p)), 0
-)
+default_idx = next((i for i, p in enumerate(checkpoints) if "mobilenet" in os.path.basename(p)), 0)
 ckpt_path = st.sidebar.selectbox(
     "Model checkpoint",
     checkpoints,
@@ -118,9 +114,7 @@ tab_scan, tab_perf = st.tabs(["Live scan", "Model performance"])
 # ================================================================ TAB 1
 with tab_scan:
     in_col1, in_col2 = st.columns(2)
-    uploaded = in_col1.file_uploader(
-        "Upload an OCT image (takes priority)", type=ALLOWED_TYPES
-    )
+    uploaded = in_col1.file_uploader("Upload an OCT image (takes priority)", type=ALLOWED_TYPES)
     sample_label = in_col2.selectbox(
         "Or choose a bundled test OCT scan", list(SAMPLE_OPTIONS.keys())
     )
@@ -184,9 +178,7 @@ with tab_scan:
             finally:
                 cam_engine.remove()
             col3.subheader("Grad-CAM")
-            col3.image(
-                overlay_heatmap(image, cam, alpha=cam_alpha), use_container_width=True
-            )
+            col3.image(overlay_heatmap(image, cam, alpha=cam_alpha), use_container_width=True)
             col3.caption("Red = regions that most influenced the prediction.")
 
 # ================================================================ TAB 2

@@ -40,9 +40,7 @@ def class_counts(split) -> dict:
 
 
 # ------------------------------------------------------------------ splitting
-def make_balanced_indices(
-    labels, per_class: int, exclude=None, seed: int = config.SEED
-):
+def make_balanced_indices(labels, per_class: int, exclude=None, seed: int = config.SEED):
     """Pick `per_class` random indices for every class.
 
     Parameters
@@ -75,9 +73,7 @@ def make_splits(
     """Return (train_idx, val_idx) as disjoint lists of indices into dataset['train']."""
     labels = dataset["train"]["label"]
     train_idx = make_balanced_indices(labels, train_per_class, seed=seed)
-    val_idx = make_balanced_indices(
-        labels, val_per_class, exclude=set(train_idx), seed=seed + 1
-    )
+    val_idx = make_balanced_indices(labels, val_per_class, exclude=set(train_idx), seed=seed + 1)
     assert not set(train_idx) & set(val_idx), "Data leakage: train/val overlap!"
     return train_idx, val_idx
 
@@ -100,9 +96,7 @@ def get_transforms(train: bool, pretrained: bool = True):
             [
                 transforms.Resize((size, size)),
                 transforms.RandomHorizontalFlip(p=0.5),
-                transforms.RandomAffine(
-                    degrees=5, translate=(0.05, 0.05), scale=(0.95, 1.05)
-                ),
+                transforms.RandomAffine(degrees=5, translate=(0.05, 0.05), scale=(0.95, 1.05)),
                 transforms.ColorJitter(brightness=0.2, contrast=0.2),
                 transforms.ToTensor(),
                 transforms.Normalize(mean, std),
@@ -172,6 +166,4 @@ def get_dataloaders(
 
 def preprocess_pil_image(image: Image.Image, pretrained: bool = True) -> torch.Tensor:
     """Turn one PIL image into a (1, 3, H, W) tensor for inference (used by the app)."""
-    return get_transforms(train=False, pretrained=pretrained)(
-        image.convert("RGB")
-    ).unsqueeze(0)
+    return get_transforms(train=False, pretrained=pretrained)(image.convert("RGB")).unsqueeze(0)

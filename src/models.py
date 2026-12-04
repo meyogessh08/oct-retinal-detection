@@ -42,9 +42,7 @@ def get_gradcam_target_layer(model: nn.Module, name: str = "mobilenet_v2"):
     return model.features[-1]
 
 
-def save_checkpoint(
-    model: nn.Module, name: str, path, class_names=None, extra=None
-) -> None:
+def save_checkpoint(model: nn.Module, name: str, path, class_names=None, extra=None) -> None:
     """Save trained model weights and class names to a .pt file."""
     torch.save(
         {
