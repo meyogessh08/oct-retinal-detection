@@ -10,7 +10,6 @@ import time
 from pathlib import Path
 
 import numpy as np
-import pandas as pd
 import streamlit as st
 import torch
 from PIL import Image, UnidentifiedImageError
@@ -49,15 +48,6 @@ st.set_page_config(page_title="Retinal OCT Classifier", page_icon="👁️", lay
 def load_model(path: str):
     model, model_name, class_names = load_checkpoint(path, device="cpu")
     return model, model_name, class_names
-
-
-@st.cache_data
-def load_comparison_table(csv_path: str) -> pd.DataFrame:
-    df = pd.read_csv(csv_path)
-    df["model"] = df["model"].apply(lambda p: Path(str(p)).name)
-    if "inference_ms_per_image" in df.columns:
-        df = df.drop(columns=["inference_ms_per_image"])
-    return df
 
 
 def validate_image(image: Image.Image, size_bytes: int) -> Image.Image:
@@ -99,8 +89,9 @@ checkpoints = sorted(glob.glob(str(config.MODEL_DIR / "*.pt")))
 if not checkpoints:
     st.error("No trained model found in outputs/models/. Train one first (see README).")
     st.stop()
+
 default_idx = next(
-    (i for i, p in enumerate(checkpoints) if "best" in os.path.basename(p)), 0
+    (i for i, p in enumerate(checkpoints) if "mobilenet" in os.path.basename(p)), 0
 )
 ckpt_path = st.sidebar.selectbox(
     "Model checkpoint",
@@ -122,7 +113,7 @@ st.warning(
     "Never use these predictions for medical decisions."
 )
 
-tab_scan, tab_bench = st.tabs(["Live scan", "Model benchmark"])
+tab_scan, tab_perf = st.tabs(["Live scan", "Model performance"])
 
 # ================================================================ TAB 1
 with tab_scan:
@@ -157,7 +148,7 @@ with tab_scan:
 
     if image is not None:
         st.caption(source_caption)
-        tensor = preprocess_pil_image(image, pretrained=model_name != "custom_cnn")
+        tensor = preprocess_pil_image(image, pretrained=True)
 
         t0 = time.perf_counter()
         with torch.no_grad():
@@ -199,50 +190,16 @@ with tab_scan:
             col3.caption("Red = regions that most influenced the prediction.")
 
 # ================================================================ TAB 2
-with tab_bench:
-    st.subheader("Test-Split Model Comparison (1,000 Balanced OCT Scans)")
-    csv_path = config.RESULT_DIR / "model_comparison.csv"
-    if csv_path.exists():
-        df = load_comparison_table(str(csv_path))
-        st.dataframe(df, use_container_width=True, hide_index=True)
-        st.caption(
-            "Note: The top four models (MobileNetV2 97.1%, ResNet18-full 96.1%, "
-            "ResNet18-finetune 95.4%, VGG16-finetune 95.3%) are statistically tied on 1,000 test images."
-        )
-    else:
-        st.info("model_comparison.csv not found in outputs/results/.")
+with tab_perf:
+    st.subheader("MobileNetV2 Test-Set Performance (1,000 Balanced OCT Scans)")
 
-    st.subheader("Local Laptop CPU Forward-Pass Latency (Intel i5)")
-    cpu_df = pd.DataFrame(
-        [
-            {
-                "Model": "MobileNetV2 (fine-tuned)",
-                "Size (MB)": 9.17,
-                "Test Accuracy": "97.1%",
-                "CPU Latency (ms/image)": 18,
-            },
-            {
-                "Model": "Custom CNN (from scratch)",
-                "Size (MB)": 1.71,
-                "Test Accuracy": "93.9%",
-                "CPU Latency (ms/image)": 27,
-            },
-            {
-                "Model": "ResNet18 (fine-tuned)",
-                "Size (MB)": 44.80,
-                "Test Accuracy": "95.4%",
-                "CPU Latency (ms/image)": 49,
-            },
-        ]
-    )
-    st.dataframe(cpu_df, use_container_width=True, hide_index=True)
+    m1, m2, m3, m4 = st.columns(4)
+    m1.metric("Test Accuracy", "97.1%")
+    m2.metric("Macro F1-Score", "0.971")
+    m3.metric("Model Size", "9.17 MB")
+    m4.metric("CPU Inference", "~18 ms / scan")
 
-    st.subheader("Confusion Matrices")
-    cm_files = sorted(glob.glob(str(config.FIGURE_DIR / "*_confusion.png")))
-    if cm_files:
-        selected_cm = st.selectbox(
-            "Select confusion matrix",
-            cm_files,
-            format_func=lambda p: Path(p).stem.replace("_confusion", ""),
-        )
-        st.image(selected_cm, width=560)
+    cm_path = config.FIGURE_DIR / "mobilenet_v2_fine_tune_confusion.png"
+    if cm_path.exists():
+        st.subheader("Confusion Matrix")
+        st.image(str(cm_path), width=520)

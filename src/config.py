@@ -35,4 +35,5 @@ IMAGENET_MEAN = [0.485, 0.456, 0.406]
 IMAGENET_STD = [0.229, 0.224, 0.225]
 
 # Models supported by src/models.py
-MODEL_NAMES = ["custom_cnn", "resnet18", "vgg16", "mobilenet_v2", "densenet121"]
+# Models supported by src/models.py
+MODEL_NAMES = ["mobilenet_v2"]
